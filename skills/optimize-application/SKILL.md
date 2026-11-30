@@ -13,7 +13,7 @@ description: |
 license: MIT
 metadata:
   author: branchly-io
-  version: "1.3.0"
+  version: "1.4.0"
 ---
 
 ## Optimization Workflow for branchly Applications
@@ -70,7 +70,7 @@ branchly_read_session_detail(session_id="...")
 | Tool called, no documents returned | Retriever didn't fire | Tool config / data source |
 | Documents returned, none relevant | Retrieval ranking failure | score_boost, node content, noise removal |
 | Relevant docs returned, wrong answer | Prompt/reasoning failure | Output prompt |
-| No relevant docs exist anywhere | Content gap | Add KB node |
+| No relevant docs exist anywhere | First check: does the content exist on the live site (fetch the page, check sitemaps)? | Two distinct fixes — see 2g |
 
 > **Never assume content is missing until you've confirmed the retriever had nothing useful to return.**
 
@@ -120,6 +120,8 @@ You can also search the knowledge base by content to find relevant nodes:
 ```
 branchly_list_nodes(query="user's search terms", locale="de", limit=10)
 ```
+
+> **Search operators:** pay attention to search operators. Without operators, the search runs in hybrid (keyword + semantic) mode on a best-effort basis — great for discovering related content, but multi-word queries can return loosely related nodes. For exact matches — names, slugs, full URLs — use search operators (quoted exact phrases, e.g. `"exact phrase"`) to force exact-phrase matching. To pin down the node behind a specific source URL, a session's cited `documents` (`vertex_id`) is the definitive route.
 
 Look for: navigation menus, footer links, cookie banners, repeated header text, legal boilerplate embedded in content.
 
@@ -231,6 +233,20 @@ branchly_list_nodes(
 If after all checks the content truly doesn't exist:
 - Inform the user clearly: *"This topic isn't covered in your knowledge base."*
 - Suggest: *"Add a manual FAQ node with a clear title and the answer text. This is the fastest way to cover this gap."*
+
+### 2g. Before creating ANY node: rule out the three gap-lookalikes
+
+A "missing content" report can hide three different failures, and `branchly_create_node` is only the correct fix for one of them. Work through this ladder in order:
+
+1. **Generation gap** — the bot retrieved the right node but did not surface the information. Locate the node via the session's cited documents (`branchly_read_chat_request_documents` → `vertex_id`) and read it (`branchly_read_node`). Grep the node body for the exact information the user said was missing (terms, names, links, file URLs). If it IS in the node body, this is not a content gap — fix the output prompt (e.g. a linking rule for referenced files or detail sections) or chunking instead. Creating a node here duplicates existing content.
+
+2. **Discovery gap** — the content exists on the live site, but no node exists because the crawler cannot reach the URL. Check, in this order:
+   - Is the URL listed in the site's sitemap(s)? Note that `robots.txt` often declares MULTIPLE sitemaps (main pages, detail pages, listings), and detail pages are frequently missing from the main `sitemap.xml`.
+   - Is the URL linked in the server-rendered HTML of the pages the crawler seeds (watch for pagination and lazy-loaded listings — a link that only appears on a later page or after client-side loading is unreachable for the crawler)?
+   - Does the URL appear in any run's `vertices_created` / `vertices_updated`?
+   If the page is unreachable, `node:add` is a hand-maintained band-aid — fix the crawl seeding instead (add the sitemap or the URL to `start_urls`).
+
+3. **Genuine content gap** — nothing on the live site and nothing in the KB. Only now: `branchly_create_node`.
 
 ---
 
