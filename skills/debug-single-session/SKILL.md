@@ -215,15 +215,23 @@ branchly_create_prompt(type="chat", subtype="output_instructions", interface_typ
 
 ## Step 4 — Data Source Health Check (the source behind the cited nodes)
 
+### 4a. Check data source status
+
 ```
 branchly_list_data_sources()
 branchly_read_data_source_runs(data_source_id="...", limit=...)
-branchly_list_nodes(sort_parameters=[{"field": "updated_at", "direction": "asc"}], limit=10)
 ```
 
 - Settings behind retrieval and discovery failures: `type`, `urls` / `start_urls`, `remove_html_elements`, `schedule`. Full-object rule as in 2b.
 - Run facts: `vertices_created` / `vertices_updated` per run (is the URL there?), failed runs, last sync time. A source without a schedule never re-syncs.
-- Outdated nodes: older than 3 months from dynamic sources (API, webcrawler, file upload, helpspace, custom crawler) → flag, suggest resync or manual review.
+
+### 4b. Check for outdated nodes
+
+```
+branchly_list_nodes(sort_parameters=[{"field": "updated_at", "direction": "asc"}], limit=10)
+```
+
+Older than 3 months from dynamic sources (API, webcrawler, file upload, helpspace, custom crawler) → flag, suggest resync or manual review.
 
 ---
 
