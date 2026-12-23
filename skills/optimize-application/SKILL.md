@@ -343,6 +343,12 @@ branchly_create_prompt(
 > `create_prompt` automatically deactivates the previous active prompt of the same type/subtype/interface_type.
 >
 > **Required `interface_type` by prompt type**: `chat` prompts require `interface_type` of `chat` or `api`. `search_answering` prompts require `interface_type` of `navigator`, `search`, or `api`. `suggested_questions` and `chat_evaluation` prompts do not require `interface_type`.
+>
+> **Prompt-writing discipline — before you write a rule:**
+> - **Read the active prompt first** (`branchly_list_prompts(is_active=true)`) and start from its full text: `create_prompt` replaces the whole prompt body, so merge your change in — never send only the new rule.
+> - **Diff-only:** do not restate rules the active prompt already carries (including follow-up/precedence boilerplate); add just the missing rule.
+> - **One general rule for the failure class, not a special case per symptom.** A rule that names the class of questions that failed (e.g. "questions about a named place are answered from the knowledge base, not from the list API") outlives any single example; per-symptom rules bloat the prompt and rot.
+> - **Keep it short** — one or two sentences.
 
 ---
 
