@@ -17,12 +17,12 @@ Systematically debug and optimize a branchly application. Covers session triage,
 
 ### `debug-single-session`
 
-Triage ONE customer-reported chat answer: read the failing session and request, classify the failure (routing, generation, retrieval, coverage, content), verify the evidence before recommending, and propose the single lowest-layer fix — with exact wording when it is a prompt rule, a data-source change, or a KB node.
+Debug ONE session or chat request: read the session, its retrieved documents and tool calls, classify the failure with the triage decision tree, and recommend the single lowest-layer fix. A focused abstraction of the `optimize-application` workflow — use that skill for whole-application audits.
 
 **Triggers when you mention:**
 - "why did the bot answer ..." / "this answer is wrong"
 - a customer-reported issue with a session id or chat request id
-- "triage this issue" / "diagnose this single chat request"
+- "triage this issue" / "debug this session" / "diagnose this single chat request"
 
 ### `setup-application`
 
