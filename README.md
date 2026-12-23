@@ -17,12 +17,12 @@ Systematically debug and optimize a branchly application. Covers session triage,
 
 ### `debug-single-session`
 
-Debug ONE session or chat request: follows the same steps as `optimize-application` — Mental Model (Three Contracts) → Step 1 Triage → Step 2a–2g retrieval audit → Step 3a–3d AI Actions & prompt alignment → Step 4 data source → Step 6 validate → Fix Layer Reference — scoped to a single request. Use `optimize-application` for whole-application audits.
+Debug ONE specific AI answer a user is unhappy with — the user describes what the bot replied and what they expected instead. Also invoked from inside `optimize-application` when a single session or chat request needs a closer look: reads the session, its grounded documents and tool calls, compares actual vs. expected answer, classifies the broken contract, and returns an evidence-based verdict with the lowest-layer fix. Fix playbooks live in `optimize-application`.
 
 **Triggers when you mention:**
-- "why did the bot answer ..." / "this answer is wrong"
+- "the bot answered X, but I expected Y" / "this answer is wrong"
 - a customer-reported issue with a session id or chat request id
-- "triage this issue" / "debug this session" / "diagnose this single chat request"
+- "why did the bot answer ..." / "debug this session" / "diagnose this single chat request"
 
 ### `setup-application`
 
