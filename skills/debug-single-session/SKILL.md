@@ -39,6 +39,17 @@ Read the **whole session**, not just the failing turn: if a later turn answers t
 | Relevant docs returned, wrong answer | Prompt/reasoning failure | Output prompt |
 | No relevant docs exist anywhere | Not a root cause yet — rule out the gap lookalikes first: cited node body? later session turn? live page and crawl coverage? | Output prompt (generation), routing prompt / tool config (routing, retrieval), crawler seeding (discovery), KB node (genuine gap) |
 
+### Read the implicated configuration — only what the failure touches
+
+- **Prompts — pick the right workflow and interface first.** Determine QA (chat) vs SA (search-answering) from the session history, then:
+  - QA (chat): `branchly_list_prompts(prompt_type="chat", interface_type="chat", is_active=true)` → `routing_instructions` (Prompt Persona) + `output_instructions`
+  - SA: `branchly_list_prompts(prompt_type="search_answering", interface_type="search", is_active=true)`
+  - Interface types: `chat` (chat, chat_widget, voice embeds), `navigator` (search embeds), `search` (search_interface embeds), `api` (API embeds). Always specify `interface_type` — reading the wrong prompt type gives false diagnoses.
+- **AI Actions:** `branchly_list_tools(active=true)` → `branchly_read_tool(tool_id="...")` for the action that fired: description (trigger conditions), `function_arguments` parameters, `agents`.
+- **Data sources:** `branchly_list_data_sources()` → settings (type, `start_urls`, `remove_html_elements`, schedule) and `branchly_read_data_source_runs(data_source_id="...", limit=...)` for run and vertex facts (URLs created/updated in a run).
+- **Application:** `branchly_get_application()` → the application configuration.
+- **Nodes:** `branchly_read_node(vertex_id)` for the nodes the request cited.
+
 ### Handling the cases
 
 **Routing — no tool, wrong tool, vague triggers**
@@ -64,7 +75,7 @@ Read the **whole session**, not just the failing turn: if a later turn answers t
 - Look for navigation menus, footer links, cookie banners, repeated header text, legal boilerplate. Strip them via `remove_html_elements` in the data-source settings: settings require the complete object — read `branchly_list_data_sources()` first, then `branchly_update_data_source` with everything unchanged except that field, and cross-check 3–5 nodes before committing.
 
 **Prompts — before you write a rule**
-- Read the active prompt (`branchly_list_prompts(is_active=true)`) and start from its full text: `create_prompt` replaces the whole prompt body — merge your change in, never send only the new rule.
+- Read the active prompt (`branchly_list_prompts` with the right `prompt_type` and `interface_type` — see "Read the implicated configuration" above) and start from its full text: `create_prompt` replaces the whole prompt body — merge your change in, never send only the new rule.
 - Diff-only: do not restate rules the active prompt already carries.
 - One general rule for the failure class, not a special case per symptom; keep it to one or two sentences.
 - Use the right subtype: `routing_instructions` = Prompt Persona (which AI Action fires), `output_instructions` = Output Instructions (style/format).
