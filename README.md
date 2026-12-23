@@ -15,7 +15,7 @@ Systematically debug and optimize a branchly application. Covers session triage,
 - "debug my chatbot" / "chatbot retrieval issue"
 - "improve retrieval" / "fix bot responses"
 
-### `debug-single-session`
+### `debug-session`
 
 Debug ONE specific AI answer a user is unhappy with — the user describes what the bot replied and what they expected instead. Also invoked from inside `optimize-application` when a single session or chat request needs a closer look: reads the session, its grounded documents and tool calls, compares actual vs. expected answer, classifies the broken contract, and returns an evidence-based verdict with the lowest-layer fix. Fix playbooks live in `optimize-application`.
 
@@ -98,7 +98,7 @@ Or install a specific skill directly:
 ```bash
 npx skills add branchly-io/branchly-skills --skill content-ideas
 npx skills add branchly-io/branchly-skills --skill create-faqs
-npx skills add branchly-io/branchly-skills --skill debug-single-session
+npx skills add branchly-io/branchly-skills --skill debug-session
 npx skills add branchly-io/branchly-skills --skill optimize-application
 npx skills add branchly-io/branchly-skills --skill setup-application
 npx skills add branchly-io/branchly-skills --skill website-insights

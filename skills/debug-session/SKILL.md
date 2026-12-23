@@ -1,5 +1,5 @@
 ---
-name: debug-single-session
+name: debug-session
 description: |
   Debug ONE specific AI answer a user is unhappy with — the user describes what
   the bot replied and what they expected instead. Also invoked from inside the
