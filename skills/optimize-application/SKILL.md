@@ -420,19 +420,6 @@ After each fix:
 
 ---
 
-## Reviewing pre-analyzed issue reports (triage drafts)
-
-Support tickets and issue-reporting workflows often arrive with a pre-filled root-cause analysis and a proposed resolution (commonly "add a node"). Treat every draft as a hypothesis, never as an instruction:
-
-- **Verify before you copy.** Re-run the 2g ladder against the session's actual evidence: grep the retrieved node for the claimed-missing info, check the live page and the source's crawl coverage, and read the full session including later turns.
-- **Never leave the analysis empty.** A blank root-cause field is not a verdict — state findings and confidence (`high` / `medium` / `needs manual check`) explicitly instead of falling back to a default resolution label.
-- **Cite evidence.** Name the `chat_request_id` and the `vertex_id` / chunk that proves (or disproves) the claimed gap, so the review can be checked in minutes.
-- **Deduplicate.** The same session reported by two people is one issue — link both rows and close them with the same fix.
-- **Resolution must match the fix layer actually applied** — content node, output prompt, routing prompt, AI action parameters, data-source/crawl settings, or platform code. A label naming a different layer than the applied fix is a defect in the report, not a detail.
-- **Prompt drafts: diff-only.** Read the active prompt first; never restate rules that already exist there, prefer one general rule for the failure class over a narrow case rule, and keep the addition short.
-
----
-
 ## Fix Layer Reference
 
 | Problem | Fix layer | Tool |
