@@ -13,7 +13,7 @@ description: |
 license: MIT
 metadata:
   author: branchly-io
-  version: "1.4.0"
+  version: "1.5.0"
 ---
 
 ## Optimization Workflow for branchly Applications
@@ -70,7 +70,7 @@ branchly_read_session_detail(session_id="...")
 | Tool called, no documents returned | Retriever didn't fire | Tool config / data source |
 | Documents returned, none relevant | Retrieval ranking failure | score_boost, node content, noise removal |
 | Relevant docs returned, wrong answer | Prompt/reasoning failure | Output prompt |
-| No relevant docs exist anywhere | First check: does the content exist on the live site (fetch the page, check sitemaps)? | Two distinct fixes — see 2g |
+| No relevant docs exist anywhere | Not a root cause yet — rule out the gap lookalikes first (2g): answer already in the cited node? later turn of the session answered correctly? page live and crawlable? | Output prompt (generation), routing prompt / tool config (routing, retrieval), crawler seeding (discovery), or KB node (genuine gap) — see 2g |
 
 > **Never assume content is missing until you've confirmed the retriever had nothing useful to return.**
 
@@ -230,13 +230,17 @@ branchly_list_nodes(
 )
 ```
 
-If after all checks the content truly doesn't exist:
+If after all checks (including the three gap-lookalikes in 2g) the content truly doesn't exist:
 - Inform the user clearly: *"This topic isn't covered in your knowledge base."*
 - Suggest: *"Add a manual FAQ node with a clear title and the answer text. This is the fastest way to cover this gap."*
 
 ### 2g. Before creating ANY node: rule out the three gap-lookalikes
 
-A "missing content" report can hide three different failures, and `branchly_create_node` is only the correct fix for one of them. Work through this ladder in order:
+A "missing content" report can hide three different failures, and `branchly_create_node` is only the correct fix for one of them.
+
+**First check: read the whole session, not just the failing turn.** `branchly_read_session_detail(session_id=...)` → if a later turn answers the same question correctly from retrieved content, the knowledge exists — the failure is not a content gap. Then diagnose the failing turn: relevant docs were retrieved but not used → generation gap (output prompt, see 1 below); the wrong tool was chosen or no relevant docs were retrieved → routing or retrieval gap (routing prompt / tool config, see Steps 2–3).
+
+If the content is still in question, work through this ladder in order:
 
 1. **Generation gap** — the bot retrieved the right node but did not surface the information. Locate the node via the session's cited documents (`branchly_read_chat_request_documents` → `vertex_id`) and read it (`branchly_read_node`). Grep the node body for the exact information the user said was missing (terms, names, links, file URLs). If it IS in the node body, this is not a content gap — fix the output prompt (e.g. a linking rule for referenced files or detail sections) or chunking instead. Creating a node here duplicates existing content.
 
@@ -343,6 +347,12 @@ branchly_create_prompt(
 > `create_prompt` automatically deactivates the previous active prompt of the same type/subtype/interface_type.
 >
 > **Required `interface_type` by prompt type**: `chat` prompts require `interface_type` of `chat` or `api`. `search_answering` prompts require `interface_type` of `navigator`, `search`, or `api`. `suggested_questions` and `chat_evaluation` prompts do not require `interface_type`.
+>
+> **Prompt-writing discipline — before you write a rule:**
+> - **Read the active prompt first** (`branchly_list_prompts(is_active=true)`) and start from its full text: `create_prompt` replaces the whole prompt body, so merge your change in — never send only the new rule.
+> - **Diff-only:** do not restate rules the active prompt already carries (including follow-up/precedence boilerplate); add just the missing rule.
+> - **One general rule for the failure class, not a special case per symptom.** A rule that names the class of questions that failed (e.g. "questions about a named place are answered from the knowledge base, not from the list API") outlives any single example; per-symptom rules bloat the prompt and rot.
+> - **Keep it short** — one or two sentences.
 
 ---
 
@@ -410,6 +420,7 @@ After each fix:
    branchly_read_node(node_id="...")
    branchly_read_tool(tool_id="...")
    branchly_list_prompts(prompt_type="chat", interface_type="chat", is_active=true)
+   branchly_list_data_sources()
    ```
 
 2. **Check for side effects** — does this fix affect other nodes/tools/prompts?
@@ -424,7 +435,8 @@ After each fix:
 
 | Problem | Fix layer | Tool |
 |---|---|---|
-| Missing information | Add KB node | `branchly_create_node` |
+| Missing information (after the 2g checks) | Add KB node | `branchly_create_node` |
+| Missing page never crawled | Crawler seeding (start_urls / sitemap) | `branchly_update_data_source` |
 | Retrieval ranking | score_boost, node enrichment | `branchly_update_node` |
 | Noisy indexed content | Crawler config | `branchly_update_data_source` |
 | Wrong AI Action trigger | Routing prompt (Prompt Persona) | `branchly_create_prompt` (type: `chat`, interface_type: `chat`, subtype: `routing_instructions`) |
