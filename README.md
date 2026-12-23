@@ -15,6 +15,15 @@ Systematically debug and optimize a branchly application. Covers session triage,
 - "debug my chatbot" / "chatbot retrieval issue"
 - "improve retrieval" / "fix bot responses"
 
+### `debug-single-session`
+
+Triage ONE customer-reported chat answer: read the failing session and request, classify the failure (routing, generation, retrieval, coverage, content), verify the evidence before recommending, and propose the single lowest-layer fix — with exact wording when it is a prompt rule, a data-source change, or a KB node.
+
+**Triggers when you mention:**
+- "why did the bot answer ..." / "this answer is wrong"
+- a customer-reported issue with a session id or chat request id
+- "triage this issue" / "diagnose this single chat request"
+
 ### `setup-application`
 
 Guide and execute end-to-end setup, configuration, and validation for an existing branchly application. Conducts website research, interviews the user on use case and guardrails, configures data sources, prompts, and tools via MCP, and validates response quality and tool routing.
@@ -89,6 +98,7 @@ Or install a specific skill directly:
 ```bash
 npx skills add branchly-io/branchly-skills --skill content-ideas
 npx skills add branchly-io/branchly-skills --skill create-faqs
+npx skills add branchly-io/branchly-skills --skill debug-single-session
 npx skills add branchly-io/branchly-skills --skill optimize-application
 npx skills add branchly-io/branchly-skills --skill setup-application
 npx skills add branchly-io/branchly-skills --skill website-insights
