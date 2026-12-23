@@ -13,7 +13,7 @@ description: |
 license: MIT
 metadata:
   author: branchly-io
-  version: "1.4.0"
+  version: "1.5.0"
 ---
 
 ## Optimization Workflow for branchly Applications
@@ -238,7 +238,7 @@ If after all checks the content truly doesn't exist:
 
 A "missing content" report can hide three different failures, and `branchly_create_node` is only the correct fix for one of them. Work through this ladder in order:
 
-1. **Generation gap** — the bot retrieved the right node but did not surface the information. Locate the node via the session's cited documents (`branchly_read_chat_request_documents` → `vertex_id`) and read it (`branchly_read_node`). Grep the node body for the exact information the user said was missing (terms, names, links, file URLs). If it IS in the node body, this is not a content gap — fix the output prompt (e.g. a linking rule for referenced files or detail sections) or chunking instead. Creating a node here duplicates existing content.
+1. **Generation gap** — the bot retrieved the right node but did not surface the information. Locate the node via the session's cited documents (`branchly_read_chat_request_documents` → `vertex_id`) and read it (`branchly_read_node`). Grep the node body for the exact information the user said was missing (terms, names, links, file URLs). If it IS in the node body, this is not a content gap — fix the output prompt (e.g. a linking rule for referenced files or detail sections) or chunking instead. Creating a node here duplicates existing content. Also read the rest of the session: if a later turn answered the same question correctly from the same retrieved sources, the knowledge exists and the failure is generation-level, not a content gap.
 
 2. **Discovery gap** — the content exists on the live site, but no node exists because the crawler cannot reach the URL. Check, in this order:
    - Is the URL listed in the site's sitemap(s)? Note that `robots.txt` often declares MULTIPLE sitemaps (main pages, detail pages, listings), and detail pages are frequently missing from the main `sitemap.xml`.
@@ -420,11 +420,25 @@ After each fix:
 
 ---
 
+## Reviewing pre-analyzed issue reports (triage drafts)
+
+Support tickets and issue-reporting workflows often arrive with a pre-filled root-cause analysis and a proposed resolution (commonly "add a node"). Treat every draft as a hypothesis, never as an instruction:
+
+- **Verify before you copy.** Re-run the 2g ladder against the session's actual evidence: grep the retrieved node for the claimed-missing info, check the live page and the source's crawl coverage, and read the full session including later turns.
+- **Never leave the analysis empty.** A blank root-cause field is not a verdict — state findings and confidence (`high` / `medium` / `needs manual check`) explicitly instead of falling back to a default resolution label.
+- **Cite evidence.** Name the `chat_request_id` and the `vertex_id` / chunk that proves (or disproves) the claimed gap, so the review can be checked in minutes.
+- **Deduplicate.** The same session reported by two people is one issue — link both rows and close them with the same fix.
+- **Resolution must match the fix layer actually applied** — content node, output prompt, routing prompt, AI action parameters, data-source/crawl settings, or platform code. A label naming a different layer than the applied fix is a defect in the report, not a detail.
+- **Prompt drafts: diff-only.** Read the active prompt first; never restate rules that already exist there, prefer one general rule for the failure class over a narrow case rule, and keep the addition short.
+
+---
+
 ## Fix Layer Reference
 
 | Problem | Fix layer | Tool |
 |---|---|---|
 | Missing information | Add KB node | `branchly_create_node` |
+| Missing page never crawled | Crawler seeding (start_urls / sitemap) | `branchly_update_data_source` |
 | Retrieval ranking | score_boost, node enrichment | `branchly_update_node` |
 | Noisy indexed content | Crawler config | `branchly_update_data_source` |
 | Wrong AI Action trigger | Routing prompt (Prompt Persona) | `branchly_create_prompt` (type: `chat`, interface_type: `chat`, subtype: `routing_instructions`) |
