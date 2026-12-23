@@ -236,9 +236,13 @@ If after all checks the content truly doesn't exist:
 
 ### 2g. Before creating ANY node: rule out the three gap-lookalikes
 
-A "missing content" report can hide three different failures, and `branchly_create_node` is only the correct fix for one of them. Work through this ladder in order:
+A "missing content" report can hide three different failures, and `branchly_create_node` is only the correct fix for one of them.
 
-1. **Generation gap** — the bot retrieved the right node but did not surface the information. Locate the node via the session's cited documents (`branchly_read_chat_request_documents` → `vertex_id`) and read it (`branchly_read_node`). Grep the node body for the exact information the user said was missing (terms, names, links, file URLs). If it IS in the node body, this is not a content gap — fix the output prompt (e.g. a linking rule for referenced files or detail sections) or chunking instead. Creating a node here duplicates existing content. Also read the rest of the session: if a later turn answered the same question correctly from retrieved content, the knowledge exists — the failure is not a content gap. Then diagnose the first turn: relevant docs were retrieved but not used → generation gap (output prompt); the wrong tool was chosen or no relevant docs were retrieved → routing gap (routing prompt).
+**First check: read the whole session, not just the failing turn.** `branchly_read_session_detail(session_id=...)` → if a later turn answers the same question correctly from retrieved content, the knowledge exists — the failure is not a content gap. Then diagnose the failing turn: relevant docs were retrieved but not used → generation gap (output prompt, see 1 below); the wrong tool was chosen or no relevant docs were retrieved → routing gap (routing prompt, see Step 3).
+
+If the content is still in question, work through this ladder in order:
+
+1. **Generation gap** — the bot retrieved the right node but did not surface the information. Locate the node via the session's cited documents (`branchly_read_chat_request_documents` → `vertex_id`) and read it (`branchly_read_node`). Grep the node body for the exact information the user said was missing (terms, names, links, file URLs). If it IS in the node body, this is not a content gap — fix the output prompt (e.g. a linking rule for referenced files or detail sections) or chunking instead. Creating a node here duplicates existing content.
 
 2. **Discovery gap** — the content exists on the live site, but no node exists because the crawler cannot reach the URL. Check, in this order:
    - Is the URL listed in the site's sitemap(s)? Note that `robots.txt` often declares MULTIPLE sitemaps (main pages, detail pages, listings), and detail pages are frequently missing from the main `sitemap.xml`.
