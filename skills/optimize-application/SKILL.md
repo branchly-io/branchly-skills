@@ -70,7 +70,7 @@ branchly_read_session_detail(session_id="...")
 | Tool called, no documents returned | Retriever didn't fire | Tool config / data source |
 | Documents returned, none relevant | Retrieval ranking failure | score_boost, node content, noise removal |
 | Relevant docs returned, wrong answer | Prompt/reasoning failure | Output prompt |
-| No relevant docs exist anywhere | First check: does the content exist on the live site (fetch the page, check sitemaps)? | Two distinct fixes — see 2g |
+| No relevant docs exist anywhere | Not a root cause yet — rule out the gap lookalikes first (2g): answer already in the cited node? later turn of the session answered correctly? page live and crawlable? | Output prompt (generation), routing prompt / tool config (routing, retrieval), crawler seeding (discovery), or KB node (genuine gap) — see 2g |
 
 > **Never assume content is missing until you've confirmed the retriever had nothing useful to return.**
 
@@ -230,7 +230,7 @@ branchly_list_nodes(
 )
 ```
 
-If after all checks the content truly doesn't exist:
+If after all checks (including the three gap-lookalikes in 2g) the content truly doesn't exist:
 - Inform the user clearly: *"This topic isn't covered in your knowledge base."*
 - Suggest: *"Add a manual FAQ node with a clear title and the answer text. This is the fastest way to cover this gap."*
 
@@ -238,7 +238,7 @@ If after all checks the content truly doesn't exist:
 
 A "missing content" report can hide three different failures, and `branchly_create_node` is only the correct fix for one of them.
 
-**First check: read the whole session, not just the failing turn.** `branchly_read_session_detail(session_id=...)` → if a later turn answers the same question correctly from retrieved content, the knowledge exists — the failure is not a content gap. Then diagnose the failing turn: relevant docs were retrieved but not used → generation gap (output prompt, see 1 below); the wrong tool was chosen or no relevant docs were retrieved → routing gap (routing prompt, see Step 3).
+**First check: read the whole session, not just the failing turn.** `branchly_read_session_detail(session_id=...)` → if a later turn answers the same question correctly from retrieved content, the knowledge exists — the failure is not a content gap. Then diagnose the failing turn: relevant docs were retrieved but not used → generation gap (output prompt, see 1 below); the wrong tool was chosen or no relevant docs were retrieved → routing or retrieval gap (routing prompt / tool config, see Steps 2–3).
 
 If the content is still in question, work through this ladder in order:
 
@@ -420,6 +420,7 @@ After each fix:
    branchly_read_node(node_id="...")
    branchly_read_tool(tool_id="...")
    branchly_list_prompts(prompt_type="chat", interface_type="chat", is_active=true)
+   branchly_list_data_sources()
    ```
 
 2. **Check for side effects** — does this fix affect other nodes/tools/prompts?
@@ -434,7 +435,7 @@ After each fix:
 
 | Problem | Fix layer | Tool |
 |---|---|---|
-| Missing information | Add KB node | `branchly_create_node` |
+| Missing information (after the 2g checks) | Add KB node | `branchly_create_node` |
 | Missing page never crawled | Crawler seeding (start_urls / sitemap) | `branchly_update_data_source` |
 | Retrieval ranking | score_boost, node enrichment | `branchly_update_node` |
 | Noisy indexed content | Crawler config | `branchly_update_data_source` |
