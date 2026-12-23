@@ -17,7 +17,7 @@ Systematically debug and optimize a branchly application. Covers session triage,
 
 ### `debug-single-session`
 
-Debug ONE session or chat request: read the session, its retrieved documents and tool calls, classify the failure with the triage decision tree, and recommend the single lowest-layer fix. A focused abstraction of the `optimize-application` workflow — use that skill for whole-application audits.
+Debug ONE session or chat request: follows the same steps as `optimize-application` — Mental Model (Three Contracts) → Step 1 Triage → Step 2a–2g retrieval audit → Step 3a–3d AI Actions & prompt alignment → Step 4 data source → Step 6 validate → Fix Layer Reference — scoped to a single request. Use `optimize-application` for whole-application audits.
 
 **Triggers when you mention:**
 - "why did the bot answer ..." / "this answer is wrong"
